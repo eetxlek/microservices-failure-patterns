@@ -1,8 +1,12 @@
 fastapi
-uvicorn
+uvicorn[standard]
 pika
 pydantic
-sqlalchemy
-psycopg2-binary
+#sqlalchemy
+#psycopg2-binary
 
 #produce eventos a broker
+# si carga de script o batch, no requiere fastapi y uvicorn (rl pool lo maneja pika)
+# si quieres crear ordenes de forma dinamica, web postman... si requiere uvicorn y fastapi
+
+# para probar base de datos, alchemy y psycopg2-binary

@@ -58,11 +58,6 @@ Consumidor de eventos que simula el procesamiento de pagos.
 ## Inventory Service
 Consumidor de eventos que simula la reserva de inventario.
 
-## Producer
-Generador de eventos utilizado para crear carga en RabbitMQ durante los experimentos.
-
-## Consumer
-Workers simples que procesan mensajes de la cola para demostrar acumulación de eventos y backpressure.
 
 ---
 
@@ -91,9 +86,6 @@ service-B/
 order-service/
 payment-service/
 inventory-service/
-
-producer/
-consumer/
 infra/
 ```
 

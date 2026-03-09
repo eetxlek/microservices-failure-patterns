@@ -1,4 +1,3 @@
 pika
-python-json-logger
 
-#consumer de broker, con logs 
+#consumer de broker
