@@ -68,14 +68,14 @@ Workers simples que procesan mensajes de la cola para demostrar acumulación de 
 
 # Stack Tecnológico
 
-- Python
+- Python 
 - FastAPI
 - PostgreSQL
 - RabbitMQ
 - Docker
-- SQLAlchemy
+- Docker Compose
 - Pydantic
-
+- SQLAlchemy
 ---
 
 # Estructura del Repositorio
@@ -257,16 +257,6 @@ Extensiones posibles:
 
 Este proyecto **no pretende ser un sistema listo para producción**.  
 El objetivo es demostrar comportamientos típicos de sistemas distribuidos y servir como entorno de experimentación.
-
-## Stack
-- Python 3.11
-- FastAPI
-- PostgreSQL
-- RabbitMQ
-- Docker
-- Docker Compose
-- Pydantic
-- SQLAlchemy
 
 # Author
 Estibaliz Etxaburu
