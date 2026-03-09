@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+httpx
+
+# solo llama a otro servicio

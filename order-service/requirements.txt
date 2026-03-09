@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+pika
+pydantic
+sqlalchemy
+psycopg2-binary
+
+#produce eventos a broker

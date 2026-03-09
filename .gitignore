@@ -1,0 +1,42 @@
+# Entornos virtuales
+.venv/
+venv/
+env/
+ENV/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Distribución / builds
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Tests / coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# IDEs
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Variables de entorno
+.env
+.env.*
+
+# Docker
+*.pid
+*.sock
+
+# Sistema
+.DS_Store
+Thumbs.db
