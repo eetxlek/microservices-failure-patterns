@@ -1,38 +1,101 @@
 import pika
 from pika.adapters.blocking_connection import BlockingChannel
-from pika.spec import Basic, BasicProperties
+from pika.spec import Basic
 import json
 import random
+import logging
+import time
+from models import OrderCreatedEvent
+from config import RABBITMQ_HOST, RABBITMQ_PORT, QUEUE_NAME
+from pika.exceptions import AMQPConnectionError
 
-# servicio que falla el 50% de las veces que trata de consumir
+# servicio que falla el 2% de las veces que trata de consumir
 #simula fallo SAGA  -> distributed transaction failure
 
-def callback(ch: BlockingChannel, method: Basic.Deliver, properties:BasicProperties, body):
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("inventory-worker")
 
-    order = json.loads(body)
+def update_inventory(order:OrderCreatedEvent):
+    """Actualiza el inventario (lógica real aquí)"""
+    order_id = order.order_id
+    amount = order.amount
+    item_id = order.item_id
     
-    if random.random() < 0.5:        # random entre 0 y 1. if, simula que no hay stock interrumpe el procesamiento.
-        print(f"[INVENTORY] failure {order['order_id']}")
-        raise Exception("inventory error")  # rompe flujo y no envia la confirmacion a broker. Así no se borra el evento, se reencola.
-        # La conexion cierra si no se maneja ese rise expection
+    logger.info(f"📦 Actualizando inventario para orden {order_id}")
+    # SIMULACIÓN: Lógica de inventario
+    # - Verificar disponibilidad
+    # - Reservar productos
+    # - Actualizar stock
+    
+    time.sleep(1.5)  # Simula trabajo
+    if random.random() < 0.98:
+        logger.info(f"✅ Inventario actualizado para orden {order_id}")
+        return True
+    else:
+        logger.warning(f"⚠️ Sin stock para orden {order_id}")
+        return False
 
-    #cuando if ok, confirma al broker con el basik_ack    
-    print(f"[INVENTORY] reserved {order['order_id']}")
+def callback(ch: BlockingChannel, method: Basic.Deliver, body):
+    """Se ejecuta por cada mensaje"""
+    try:
+        order = json.loads(body)
+        logger.info(f"📥 Recibida orden: {order}")
+        
+        if update_inventory(order):
+            ch.basic_ack(delivery_tag=method.delivery_tag)
+            logger.info(f"✅ Inventory OK: {order['order_id']}")
+        else:
+            ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
+            logger.info(f"❌ Inventory ERROR (no stock): {order['order_id']}")
+            
+    except json.JSONDecodeError as e:
+        logger.error(f"❌ Error decodificando JSON: {e}")
+        ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
+    except Exception as e:
+        logger.error(f"❌ Error inesperado, reencolando: {e}")
+        ch.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
 
-    ch.basic_ack(delivery_tag=method.delivery_tag)
+def main():
+    """Loop principal con reconexión automática"""
+    logger.info("🚀 Inventory Worker iniciando...")
+    
+    while True:
+        try:
+            # Conectar a RabbitMQ
+            connection = pika.BlockingConnection(
+                pika.ConnectionParameters(
+                    host=RABBITMQ_HOST,
+                    port=RABBITMQ_PORT,
+                    heartbeat=30
+                )
+            )
+            channel = connection.channel()
+            
+            # Configurar cola y consumidor
+            channel.queue_declare(queue=QUEUE_NAME, durable=True)
+            channel.basic_qos(prefetch_count=1)
+            channel.basic_consume(
+                queue=QUEUE_NAME,
+                on_message_callback=callback,
+                auto_ack=False
+            )
+            
+            logger.info("👂 Esperando eventos para procesar inventario...")
+            print("inventory service listening")
+            channel.start_consuming()
+            
+        except AMQPConnectionError:
+            logger.error("❌ Conexión perdida, reconectando en 5s...")
+            time.sleep(5)
+        except KeyboardInterrupt:
+            logger.info("👋 Cerrando inventory worker...")
+            break
+        except Exception as e:
+            logger.error(f"❌ Error: {e}")
+            time.sleep(5)
 
-connection = pika.BlockingConnection(pika.ConnectionParameters("rabbitmq"))
-
-channel = connection.channel()
-
-channel.queue_declare(queue="orders")
-
-channel.basic_consume(
-    queue="orders",
-    on_message_callback=callback
-)
-
-channel.start_consuming()
+if __name__ == "__main__":
+    main()
 
 #servicio inventory que tambien consume la cola de orders del canal de rabbit
 
@@ -53,6 +116,6 @@ channel.start_consuming()
 
 #    ch.basic_ack(delivery_tag=method.delivery_tag)
 
-#ESTO GENERARIA UNA INCONSISTENCIA PORQUE EVENTO SE REENCOLA PERO STOCK BAJA Y BASE DE DATOS COMITEA. ERROR GORDO ESTO EN PRODUCCION.
-#AQUI SERIA PERFECTO PATRON OUTBOX,
+# ESTO GENERARIA UNA INCONSISTENCIA PORQUE EVENTO SE REENCOLA PERO STOCK BAJA Y BASE DE DATOS COMITEA. ERROR GORDO ESTO EN PRODUCCION.
+# AQUI SERIA PERFECTO PATRON OUTBOX,
 # ADEMAS EL CONSUMIDOR DEBE SER IDEMPOTENTE -> VERIFICAR SI EVENTO PROCESADO O NO POR EL OTRO ANTES DE DESCONTAR STOCK.

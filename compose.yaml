@@ -10,43 +10,65 @@ services:
       - "5432:5432"
     volumes:
       - ./infra/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   rabbitmq:
     image: rabbitmq:3-management
     ports:
       - "5672:5672"
       - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmqctl", "status"]
+      interval: 5s
+      retries: 5
+      timeout: 2s
+
+  service-b:
+    build: ./service-b
+    depends_on:
+      postgres:
+          condition: service_healthy
+      restart: unless-stopped
+
+  service-a:
+    build: ./service-a
+    depends_on:
+      service-b:
+        condition: service_started
+    restart: unless-stopped
 
   gateway:
     build: ./gateway
     ports:
       - "8000:8000"
     depends_on:
-      - service-a
-
-  service-a:
-    build: ./service-a
-    depends_on:
-      - service-b
-
-  service-b:
-    build: ./service-b
-    depends_on:
-      - postgres
+      service-a:
+        condition: service_started
+    restart: unless-stopped
 
   order-service:
     build: ./order-service
     ports:
       - "8001:8000"
     depends_on:
-      - rabbitmq
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
 
   payment-service:
     build: ./payment-service
     depends_on:
-      - rabbitmq
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
 
   inventory-service:
     build: ./inventory-service
     depends_on:
-      - rabbitmq
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
