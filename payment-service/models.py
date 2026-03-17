@@ -7,6 +7,4 @@ class OrderCreatedEvent(BaseModel):
     user_id: str
     amount: float  
 
-#solo escucha eventos y procesa pagos. 
-# Necesita el modelo de evento que consume. 
-# Puede tener modelo DB propio para registrar pagos procesados.
+#Escucha eventos y procesa pagos. 

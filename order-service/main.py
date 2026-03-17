@@ -36,7 +36,7 @@ class RabbitMQClient:
                     pika.ConnectionParameters(
                         host=RABBITMQ_HOST,
                         port=RABBITMQ_PORT,
-                        heartbeat=30,  # Para detectar conexiones muertas
+                        heartbeat=30,  # detectar conexiones muertas
                         blocked_connection_timeout=30
                     )
                 )
@@ -55,7 +55,7 @@ class RabbitMQClient:
                     logger.error("No se pudo conectar a RabbitMQ")
                     self.connected = False
                     return False
-                # habia problema de tipado. event el ide cree  que es dict... si pones tipo ya lo tratacomo objeto.
+                # Event sin tipado el ide cree que es dict porque default any. Tipado, lo trata como objeto.
     def publish(self, event: OrderCreatedEvent):
         """Publica un mensaje con verificación de conexión"""
         if not self.connected or not self.connection or self.connection.is_closed:
@@ -89,7 +89,7 @@ class RabbitMQClient:
             self.connection.close()
         logger.info("👋 Conexión RabbitMQ cerrada")
 
-# Instancia global del cliente
+# Instancia global del cliente que emite a broker
 rabbit_client = RabbitMQClient()
 
 @asynccontextmanager
@@ -117,8 +117,8 @@ def create_order(req: CreateOrderRequest):
         amount=req.amount
     )
     try:
-        #publish(event)
         rabbit_client.publish(event)
+        
     except Exception as e:
         logger.error(f"❌ Error crítico publicando orden {order_id}: {e}")
         # Aquí podrías guardar en BD local para reintentar después

@@ -1,19 +1,5 @@
 # inventory-service/models.py
-from unittest.mock import Base
 from pydantic import BaseModel
-from sqlalchemy import Column, String
-
-
-# -------------------
-# Database Model
-# -------------------
-
-class ItemDB(Base):
-    __tablename__ = "items"
-
-    id = Column(String, primary_key=True)
-    value = Column(String)
-
 
 #modelo de evento
 class OrderCreatedEvent(BaseModel):

@@ -10,7 +10,7 @@ from config import RABBITMQ_HOST, RABBITMQ_PORT, QUEUE_NAME
 from pika.exceptions import AMQPConnectionError
 
 # servicio que falla el 2% de las veces que trata de consumir
-#simula fallo SAGA  -> distributed transaction failure
+# patron SAGA  -> distributed transaction failure -> si falla, garantiza consistencia eventual.
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("inventory-worker")
@@ -27,7 +27,7 @@ def update_inventory(order:OrderCreatedEvent):
     # - Reservar productos
     # - Actualizar stock
     
-    time.sleep(1.5)  # Simula trabajo
+    time.sleep(1.5)  # Simula trabajo con posible fallo
     if random.random() < 0.98:
         logger.info(f"✅ Inventario actualizado para orden {order_id}")
         return True
@@ -104,10 +104,10 @@ if __name__ == "__main__":
 # def callback(ch, method, properties, body):
 #    order = json.loads(body)
 
-#    item = session.query(Item).filter_by(id=order['item_id']).first()      # coge item por id del body, si no estoy o id, fallo y reencola en broker
+#    item = session.query(Item).filter_by(id=order['item_id']).first()      # coge item por id del body, si no existe, falla y reencola en broker
 #    if not item or item.stock <= 0:
 #        print(f"[INVENTORY] failure {order['order_id']} - no stock")
-        # no hacemos basic_ack -> se reencola
+         # no hace basic_ack -> se reencola
 #        return
 
 #    item.stock -= 1
@@ -116,6 +116,6 @@ if __name__ == "__main__":
 
 #    ch.basic_ack(delivery_tag=method.delivery_tag)
 
-# ESTO GENERARIA UNA INCONSISTENCIA PORQUE EVENTO SE REENCOLA PERO STOCK BAJA Y BASE DE DATOS COMITEA. ERROR GORDO ESTO EN PRODUCCION.
+# ESTO GENERARIA UNA INCONSISTENCIA PORQUE EVENTO SE REENCOLA PERO STOCK BAJA Y BASE DE DATOS COMITEA. ERROR EN PRODUCCION.
 # AQUI SERIA PERFECTO PATRON OUTBOX,
-# ADEMAS EL CONSUMIDOR DEBE SER IDEMPOTENTE -> VERIFICAR SI EVENTO PROCESADO O NO POR EL OTRO ANTES DE DESCONTAR STOCK.
+# ADEMAS EL CONSUMIDOR DEBE SER IDEMPOTENTE -> VERIFICA SI EVENTO PROCESADO O NO POR OTRO SERVICIO ANTES DE DESCONTAR STOCK.

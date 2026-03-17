@@ -25,11 +25,11 @@ def callback(ch: BlockingChannel, method: Basic.Deliver, body):
     """Se ejecuta por cada mensaje"""
     try:
         order = json.loads(body)
-        print("processing payment", order)   # Simula procesamiento
-        time.sleep(2)   
+        print("processing payment", order)  
+        time.sleep(2)                       # Simula procesamiento
         #true 
         if process_payment(order):
-            ch.basic_ack(delivery_tag=method.delivery_tag) # Confirma recepcion y proceso. bsic_ack es crítico, sin el los eventos no se consumen.
+            ch.basic_ack(delivery_tag=method.delivery_tag)      # Confirma recepcion y proceso. Crítico, sin el los eventos no se consumen.
             print(f"[PAYMENT] processing order OK {order['order_id']}")
         #false
         else:
@@ -53,12 +53,12 @@ def main():
 
             # conexion y config canal
             channel = connection.channel()                
-
             channel.queue_declare(queue=QUEUE_NAME, durable=True)          # declara la cola "orders"
             channel.basic_qos(prefetch_count=1)
+
             # config consumer
             channel.basic_consume(
-                queue=QUEUE_NAME,                             # queue que escucha este servicio o método consumidor
+                queue=QUEUE_NAME,                            # queue que escucha este consumidor
                 on_message_callback=callback,                # manejador que procesa mensajes/eventos 
                 auto_ack=False
             )
@@ -82,7 +82,5 @@ if __name__ == "__main__":
 
 # Flujo: servicio de orders publica en broker chanel. Este servicio consume cola y procesa con el método.
 # por cada evento, extrae body, simula procesamiento, confirma recepcion. Si no hay eventos, se queda escuchando canal
-
-#servicio sincrono. uno uno.
-
+# servicio sincrono. uno uno.
 # cuando bsic ack responde, el evento se borra de cola de canal.

@@ -3,9 +3,8 @@ from sqlalchemy import Column, String, Float
 from sqlalchemy.orm import declarative_base
 import uuid
 
-# Necesita modelo de DB de pedidos (si guardas), schema de request API, evento que va a RabbitMQ
+# Servicoo necesita modelo de DB de pedidos (si guardas), schema de request API y evento que va a RabbitMQ
 Base = declarative_base()
-
 
 # -------------------
 # Database Model orm

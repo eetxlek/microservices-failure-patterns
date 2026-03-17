@@ -11,7 +11,7 @@ services:
     volumes:
       - ./infra/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U lab"]
+      test: ["CMD-SHELL", "pg_isready -U lab -d labdb"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -22,17 +22,19 @@ services:
       - "5672:5672"
       - "15672:15672"
     healthcheck:
-      test: ["CMD", "rabbitmqctl", "status"]
-      interval: 5s
-      retries: 5
-      timeout: 2s
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
+      interval: 10s
+      timeout: 10s 
+      retries: 10
+    restart: unless-stopped
+ 
 
   service-b:
     build: ./service-b
     depends_on:
       postgres:
           condition: service_healthy
-      restart: unless-stopped
+    restart: unless-stopped
 
   service-a:
     build: ./service-a

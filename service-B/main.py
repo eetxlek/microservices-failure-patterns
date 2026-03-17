@@ -9,7 +9,7 @@ app = FastAPI()
 @app.get("/data/{id}")
 def data(id: str):
 
-    time.sleep(5)  # fallo artificial
+    time.sleep(5)  
 
     result = get_data(id)
 
